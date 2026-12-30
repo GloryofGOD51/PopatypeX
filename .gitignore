@@ -1,0 +1,22 @@
+# Build output
+build/
+bin/*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+# Test output
+/tmp/
+*.ppm
+__pycache__/
+*.pyc
+# Game-side files the DLL writes next to itself
+*.log
+pz_coords_settings.cfg
+# IDE / OS
+.vscode/
+.idea/
+.vs/
+Thumbs.db
+.DS_Store
