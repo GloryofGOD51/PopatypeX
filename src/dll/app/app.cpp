@@ -13,7 +13,7 @@
 App App::g_app;
 
 namespace {
-constexpr const char* kVersion = "pz-coords 4.0 (Build 42.23 API, modular)";
+constexpr const char* kVersion = "PopatypeX1 4.1 (Build 42.23 API, modular)";
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -291,10 +291,10 @@ void App::frameImpl(const InputState& in) {
         error = bridge_.lastError();
     }
 
-    const MenuSettings& ms = menu_.settings;
+    const bool trackOnMap = menu_.trackOnMap(), arrows = menu_.arrows(), panel = menu_.panel();
     // The player list is needed by the map cards and by the arrows.
-    if (ms.trackOnMap || ms.arrows) players_.update(bridge_);
-    map_.update(bridge_, players_, clientW, clientH, ms.trackOnMap);
+    if (trackOnMap || arrows) players_.update(bridge_);
+    map_.update(bridge_, players_, clientW, clientH, trackOnMap);
 
     if (status == OverlayStatus::Ok) {
         cheatSync_.sync(cheats_, bridge_, menu_, GetTickCount64());
@@ -305,9 +305,9 @@ void App::frameImpl(const InputState& in) {
     frame.info = &info;
     frame.status = status;
     frame.error = error;
-    frame.drawPanel = ms.panel;
-    if (ms.trackOnMap) frame.map = &map_.state();
-    if (ms.arrows) {
+    frame.drawPanel = panel;
+    if (trackOnMap) frame.map = &map_.state();
+    if (arrows) {
         // Diagnostics: the arrows need OTHER players in render range. One line whenever
         // that number or its source changes, so "no arrows" is explainable from the log.
         static int lastLive = -1;
