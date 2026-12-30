@@ -6,6 +6,8 @@ bin/*.obj
 *.ilk
 *.lib
 *.exp
+*.exe
+*.dll
 # Test output
 /tmp/
 *.ppm
