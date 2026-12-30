@@ -7,7 +7,7 @@ import zombie.iso.IsoGridSquare;
  *  the small always-visible minimap UIWorldMap. */
 public class TestHarness {
     static {
-        System.loadLibrary("pzjni");
+        System.loadLibrary("PopatypeX1jni");
     }
 
     public static native int testNoPlayer();
@@ -45,6 +45,7 @@ public class TestHarness {
 
     // --- the menu (hit-testing + settings persistence format) -----------------------------------
     public static native int testMenuHit();
+    public static native int testDisplayToggles();  // the "Игроки и карты" checkboxes drive the drawing
     public static native int testMenuItems();
     public static native int testMenuSkills();
     public static native int testPerkOne();
@@ -324,6 +325,7 @@ public class TestHarness {
 
         // 25. the menu: tabs, sub-tabs, checkboxes, buttons, dragging, settings
         failures += report("menu: layout, hit-tests, drag, settings", testMenuHit());
+        failures += report("menu: map labels / arrows / panel checkboxes switch the drawing", testDisplayToggles());
         failures += report("menu: items tab - search, give x1/x10, paging", testMenuItems());
         failures += report("menu: skill dropdown - open, select, scroll, +1/-1", testMenuSkills());
         failures += report("one perk: names, +1/-1 with the XP sync", testPerkOne());
