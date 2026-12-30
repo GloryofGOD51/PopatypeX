@@ -24,6 +24,10 @@ enum class MenuAction {
     // UNSAFE: Prototype 5 "Cheat options" + misc flags
     ToggleTimedActions, ToggleBuildCheat, ToggleFarmingCheat, ToggleHealthCheat, ToggleMechanicsCheat,
     ToggleMovablesCheat, ToggleReading, ToggleAdminTag, ToggleRangedEmpty, ToggleFemale,
+    // display: remembered ("outdated") positions of players who left render range. Kept
+    // LAST on purpose: the settings file stores toggles by index ("tg <n>"), so inserting
+    // a toggle in the middle would make existing files switch on the wrong ones.
+    ToggleStale,
     kToggleCount,
     // ---- buttons (reported, run by the caller) -------------------------------------------------
     Heal = kToggleCount, Rest, Feed,                       // character actions
@@ -137,7 +141,7 @@ public:
     static constexpr int kSettingsMax = 1024;
     static constexpr int kSearchMax = 40;  // bytes, UTF-8
 
-    Menu();  // the defaults: map labels on, panel on, arrows off
+    Menu();  // the defaults: map labels on, panel on, outdated labels on, arrows off
 
     bool open = false;
     int tab = 0;     // 0 players/maps, 1 player stats, 2 SAFE, 3 UNSAFE, 4 items
@@ -163,6 +167,7 @@ public:
     bool trackOnMap() const { return isOn(MenuAction::ToggleTrackMap); }
     bool arrows() const { return isOn(MenuAction::ToggleArrows); }
     bool panel() const { return isOn(MenuAction::TogglePanel); }
+    bool staleLabels() const { return isOn(MenuAction::ToggleStale); }  // remembered positions
 
     // Action under the given point (screen pixels, y down); None outside the window.
     MenuAction hitTest(int screenW, int screenH, float mx, float my, const MenuListCtx* ctx = nullptr) const;
@@ -185,7 +190,7 @@ public:
     bool flashOk() const { return flashOk_; }
 
     // Settings file format (the file IO itself lives in the Windows code):
-    //   track_on_map 1 / arrows 0 / panel 1 / menu_x -1 / menu_y -1 / tg <n> <0|1>
+    //   track_on_map 1 / arrows 0 / panel 1 / stale 1 / menu_x -1 / menu_y -1 / tg <n> <0|1>
     static void formatSettings(const Menu& m, char* out, size_t cap);
     static void parseSettings(const char* text, Menu& out);
 

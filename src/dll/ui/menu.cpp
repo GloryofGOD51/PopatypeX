@@ -16,6 +16,7 @@ const MenuRow kRowsPlayers[] = {
     MENU_ROW_CHECK(MenuAction::ToggleTrackMap, u8"Ярлыки игроков на карте (M)"),
     MENU_ROW_CHECK(MenuAction::ToggleArrows, u8"Стрелки к игрокам (в игре)"),
     MENU_ROW_CHECK(MenuAction::TogglePanel, u8"Панель координат снизу"),
+    MENU_ROW_CHECK(MenuAction::ToggleStale, u8"Устаревшие метки (кто вышел из зоны видимости)"),
 };
 const MenuRow kRowsPlayer[] = {
     MENU_ROW_INFO(InfoId::StatHealth),    MENU_ROW_INFO(InfoId::StatEndurance),
@@ -78,7 +79,7 @@ const MenuRow kRowsUnsafeSkills[] = {
 };
 
 const MenuTable kTabs[4] = {
-    {kRowsPlayers, 5}, {kRowsPlayer, 10}, {kRowsSafe, 2}, {kRowsUnsafeCharacter, 12},
+    {kRowsPlayers, 6}, {kRowsPlayer, 10}, {kRowsSafe, 2}, {kRowsUnsafeCharacter, 12},
 };
 const MenuTable kUnsafeSubs[4] = {
     {kRowsUnsafeCharacter, 12}, {kRowsUnsafeCheats, 11}, {kRowsUnsafeWeapon, 6}, {kRowsUnsafeSkills, 8},
@@ -230,6 +231,7 @@ MenuLayout menuLayout(int screenW, int screenH, int tab, int subTab, float posX,
 Menu::Menu() {
     toggles_[static_cast<int>(MenuAction::ToggleTrackMap) - kFirstToggle] = true;  // map labels on
     toggles_[static_cast<int>(MenuAction::TogglePanel) - kFirstToggle] = true;     // panel on
+    toggles_[static_cast<int>(MenuAction::ToggleStale) - kFirstToggle] = true;     // outdated labels on
 }
 
 bool Menu::isOn(MenuAction toggle) const {
@@ -405,8 +407,9 @@ bool Menu::flashText(char* out, size_t cap) const {
 }
 
 void Menu::formatSettings(const Menu& m, char* out, size_t cap) {
-    int n = snprintf(out, cap, "track_on_map %d\narrows %d\npanel %d\nmenu_x %.0f\nmenu_y %.0f\n",
-                     m.trackOnMap() ? 1 : 0, m.arrows() ? 1 : 0, m.panel() ? 1 : 0, m.posX, m.posY);
+    int n = snprintf(out, cap, "track_on_map %d\narrows %d\npanel %d\nstale %d\nmenu_x %.0f\nmenu_y %.0f\n",
+                     m.trackOnMap() ? 1 : 0, m.arrows() ? 1 : 0, m.panel() ? 1 : 0, m.staleLabels() ? 1 : 0,
+                     m.posX, m.posY);
     for (int i = 0; i < kToggleCount && n > 0 && static_cast<size_t>(n) < cap; ++i)
         n += snprintf(out + n, cap - static_cast<size_t>(n), "tg %d %d\n", i, m.toggles_[i] ? 1 : 0);
 }
@@ -422,13 +425,15 @@ void Menu::parseSettings(const char* text, Menu& out) {
         line[len] = '\0';
         int value = 0, index = 0;
         float fx = 0.0f, fy = 0.0f;
-        // The three display lines and the "tg" lines write the same toggles.
+        // The four display lines and the "tg" lines write the same toggles.
         if (sscanf(line, " track_on_map %d", &value) == 1) {
             out.setToggle(MenuAction::ToggleTrackMap, value != 0);
         } else if (sscanf(line, " arrows %d", &value) == 1) {
             out.setToggle(MenuAction::ToggleArrows, value != 0);
         } else if (sscanf(line, " panel %d", &value) == 1) {
             out.setToggle(MenuAction::TogglePanel, value != 0);
+        } else if (sscanf(line, " stale %d", &value) == 1) {
+            out.setToggle(MenuAction::ToggleStale, value != 0);
         } else if (sscanf(line, " menu_x %f", &fx) == 1) {
             out.posX = fx;
         } else if (sscanf(line, " menu_y %f", &fy) == 1) {
