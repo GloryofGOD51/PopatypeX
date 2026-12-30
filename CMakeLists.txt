@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.16)
-project(pz_coords LANGUAGES C CXX)
+project(PopatypeX1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -17,7 +17,7 @@ endif()
 set(COMMON_DEFS UNICODE _UNICODE WIN32_LEAN_AND_MEAN NOMINMAX _CRT_SECURE_NO_WARNINGS)
 
 # ---------------------------------------------------------------------------------------------
-# pz_coords_x64.dll - injected into the game
+# PopatypeX1_x64.dll - injected into the game
 #
 #   src/dll/dllmain.cpp   entry point
 #   src/dll/app/          controller, input, settings, frame hooks      (Windows)
@@ -33,7 +33,7 @@ set(PZ_APP_SOURCES
   src/dll/app/hooks.cpp
   src/dll/app/input.cpp
   src/dll/app/settings.cpp)
-add_library(pz_coords_x64 SHARED
+add_library(PopatypeX1_x64 SHARED
   ${PZ_DLL_SOURCES}
   ${PZ_APP_SOURCES}
   third_party/minhook/src/buffer.c
@@ -41,28 +41,28 @@ add_library(pz_coords_x64 SHARED
   third_party/minhook/src/trampoline.c
   third_party/minhook/src/hde/hde64.c
   third_party/minhook/src/hde/hde32.c)
-target_include_directories(pz_coords_x64 PRIVATE
+target_include_directories(PopatypeX1_x64 PRIVATE
   src/dll
   third_party/minhook/include
   third_party/minhook/src
   third_party/jni
   third_party/jni/win32)
-target_compile_definitions(pz_coords_x64 PRIVATE ${COMMON_DEFS})
-target_compile_options(pz_coords_x64 PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fno-rtti>)
-target_link_libraries(pz_coords_x64 PRIVATE opengl32 gdi32 user32)
-set_target_properties(pz_coords_x64 PROPERTIES OUTPUT_NAME pz_coords_x64 PREFIX "")
+target_compile_definitions(PopatypeX1_x64 PRIVATE ${COMMON_DEFS})
+target_compile_options(PopatypeX1_x64 PRIVATE $<$<CXX_COMPILER_ID:GNU,Clang,AppleClang>:-fno-rtti>)
+target_link_libraries(PopatypeX1_x64 PRIVATE opengl32 gdi32 user32)
+set_target_properties(PopatypeX1_x64 PROPERTIES OUTPUT_NAME PopatypeX1_x64 PREFIX "")
 
 # ---------------------------------------------------------------------------------------------
-# pz_injector.exe - console tool that loads the DLL into the game process
+# PopatypeX1_injector.exe - console tool that loads the DLL into the game process
 # ---------------------------------------------------------------------------------------------
-add_executable(pz_injector src/injector/injector.cpp)
-target_compile_definitions(pz_injector PRIVATE ${COMMON_DEFS})
+add_executable(PopatypeX1_injector src/injector/injector.cpp)
+target_compile_definitions(PopatypeX1_injector PRIVATE ${COMMON_DEFS})
 
 if(MSVC)
   # Static CRT: neither the DLL nor the injector needs the Visual C++ Redistributable.
   set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
-  target_compile_options(pz_coords_x64 PRIVATE /W4 /utf-8)
-  target_compile_options(pz_injector PRIVATE /W4 /utf-8)
+  target_compile_options(PopatypeX1_x64 PRIVATE /W4 /utf-8)
+  target_compile_options(PopatypeX1_injector PRIVATE /W4 /utf-8)
   # MinHook's sources are not /W4-clean; keep our own code strict.
   set_source_files_properties(
     third_party/minhook/src/buffer.c third_party/minhook/src/hook.c
@@ -70,8 +70,8 @@ if(MSVC)
     third_party/minhook/src/hde/hde32.c PROPERTIES COMPILE_OPTIONS "/W3")
 elseif(MINGW)
   # -static: no libstdc++/libgcc DLL dependencies.
-  target_link_options(pz_coords_x64 PRIVATE -static -Wl,--exclude-all-symbols)
-  target_link_options(pz_injector PRIVATE -static -municode)  # -municode: CRT calls wmain()
-  target_compile_options(pz_coords_x64 PRIVATE -Wall -Wextra)
-  target_compile_options(pz_injector PRIVATE -Wall -Wextra)
+  target_link_options(PopatypeX1_x64 PRIVATE -static -Wl,--exclude-all-symbols)
+  target_link_options(PopatypeX1_injector PRIVATE -static -municode)  # -municode: CRT calls wmain()
+  target_compile_options(PopatypeX1_x64 PRIVATE -Wall -Wextra)
+  target_compile_options(PopatypeX1_injector PRIVATE -Wall -Wextra)
 endif()

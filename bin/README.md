@@ -1,6 +1,6 @@
 # bin
 
-Собранные `pz_coords_x64.dll` и `pz_injector.exe` не хранятся в git: они прикладываются
+Собранные `PopatypeX1_x64.dll` и `PopatypeX1_injector.exe` не хранятся в git: они прикладываются
 к выпуску на GitHub — **Releases** этого репозитория → последний выпуск → файлы внизу
 страницы.
 

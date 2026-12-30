@@ -1,7 +1,7 @@
-// pz_coords DLL: entry point.
+// PopatypeX1 DLL: entry point.
 //
 // How it works
-//   1. The injector calls LoadLibrary("pz_coords_x64.dll") inside the game process.
+//   1. The injector calls LoadLibrary("PopatypeX1_x64.dll") inside the game process.
 //   2. DllMain only starts a worker thread (nothing heavy under the loader lock).
 //   3. The worker thread (App::start) connects to the game's JVM, rasterizes the font,
 //      loads the settings and installs the frame hooks (app/hooks.cpp).

@@ -7,7 +7,7 @@
 # CPPFLAGS/CXXFLAGS/LDFLAGS (e.g. -I/some/include) are honoured for non-standard locations.
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="${1:-/tmp/pz-coords-tests}"
+OUT="${1:-/tmp/PopatypeX1-tests}"
 mkdir -p "$OUT/jni" "$OUT/gl"
 cd "$ROOT"
 
@@ -26,7 +26,7 @@ else
   java -jar "$ECJ" -source 11 -nowarn -d "$OUT/jni" $JAVA_SOURCES
 fi
 g++ -std=c++17 -shared -fPIC -O1 -Wall -Wextra -fno-rtti ${CPPFLAGS:-} ${CXXFLAGS:-} -Ithird_party/jni -Ithird_party/jni/unix -Isrc/dll \
-    $PORTABLE_SRC tests/java/jni_test.cpp -o "$OUT/jni/libpzjni.so" -ldl -lpthread
+    $PORTABLE_SRC tests/java/jni_test.cpp -o "$OUT/jni/libPopatypeX1jni.so" -ldl -lpthread
 java -cp "$OUT/jni" -Djava.library.path="$OUT/jni" TestHarness
 
 # --- 2. OpenGL test -----------------------------------------------------------------------------

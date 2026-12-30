@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds pz_coords_x64.dll and pz_injector.exe with a mingw-w64 toolchain
+# Builds PopatypeX1_x64.dll and PopatypeX1_injector.exe with a mingw-w64 toolchain
 # (MSYS2 on Windows, or a cross toolchain such as llvm-mingw on Linux).
 #
 #   scripts/build_mingw.sh [output-dir]
@@ -35,10 +35,10 @@ for src in "${DLL_SOURCES[@]}"; do
   "$CXX" "${CXXFLAGS[@]}" "${INC[@]}" -c "$src" -o "$obj"
 done
 # -static: no dependency on libstdc++/libgcc DLLs, the game process only needs Windows' own DLLs.
-"$CXX" -shared -static -Wl,--exclude-all-symbols -o "$OUT/pz_coords_x64.dll" "$OUT"/obj/*.o -lopengl32 -lgdi32 -luser32 -lpsapi
+"$CXX" -shared -static -Wl,--exclude-all-symbols -o "$OUT/PopatypeX1_x64.dll" "$OUT"/obj/*.o -lopengl32 -lgdi32 -luser32 -lpsapi
 
 # --- Injector (C++) : -municode makes the CRT call wmain() ---
-"$CXX" "${CXXFLAGS[@]}" -static -municode -o "$OUT/pz_injector.exe" "$ROOT/src/injector/injector.cpp" -lpsapi
+"$CXX" "${CXXFLAGS[@]}" -static -municode -o "$OUT/PopatypeX1_injector.exe" "$ROOT/src/injector/injector.cpp" -lpsapi
 
 echo "Built:"
-ls -la "$OUT/pz_coords_x64.dll" "$OUT/pz_injector.exe"
+ls -la "$OUT/PopatypeX1_x64.dll" "$OUT/PopatypeX1_injector.exe"

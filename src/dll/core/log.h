@@ -1,7 +1,7 @@
 // Thread-safe diagnostic log of the DLL.
 //
 // Windows (the real DLL): the messages go to a file next to the DLL
-// (pz_coords_x64.dll -> pz_coords_x64.log). Other platforms (the Linux test
+// (PopatypeX1_x64.dll -> PopatypeX1_x64.log). Other platforms (the Linux test
 // harness): the same messages go to stderr, so every module can log through one
 // API without a per-file "#ifdef _WIN32" macro.
 //

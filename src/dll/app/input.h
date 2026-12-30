@@ -24,8 +24,9 @@ struct InputState {
 // Samples the input once per frame. `hdc` is the DC of the frame being swapped.
 InputState pollInput(HDC hdc);
 
-// Types the printable keys pressed this frame into the item search buffer (active
-// keyboard layout, Russian included; VK_BACK removes a whole character).
+// Types the printable keys pressed - or held, with text-field auto-repeat - into the
+// item search buffer (active keyboard layout, Russian included; VK_BACK removes a whole
+// character).
 void typeMenuSearch(Menu& menu);
 
 // The keys that can end up in the search buffer.
