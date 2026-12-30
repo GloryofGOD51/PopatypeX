@@ -955,6 +955,57 @@ extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testDisplayToggles(JNIEnv*, j
     return 0;
 }
 
+// The "Игроки и карты" display checkboxes: clicking them must change what the overlay
+// draws. (Regression: the checkbox state and the drawing state used to be two separate
+// variables, so "Стрелки к игрокам" ticked the box but never switched the arrows on.)
+extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testDisplayToggles(JNIEnv*, jclass) {
+    const int W = 1920, H = 1080;
+    Menu m;
+    m.open = true;
+    m.tab = 0;
+    if (!m.trackOnMap() || !m.panel() || m.arrows()) return 1;  // defaults
+    if (!m.staleLabels()) return 2;  // outdated labels are ON by default
+    const MenuLayout L = menuLayout(W, H, 0, 0, m.posX, m.posY);
+    if (L.rowCount != 6) return 3;
+    // rows: position, cell, [x] map labels, [ ] arrows, [x] panel, [x] outdated labels
+    if (m.click(W, H, L.rows[2].x + 5.0f, L.rows[2].y + 5.0f) != MenuAction::ToggleTrackMap) return 4;
+    if (m.trackOnMap() || m.isOn(MenuAction::ToggleTrackMap)) return 5;
+    if (m.click(W, H, L.rows[3].x + 5.0f, L.rows[3].y + 5.0f) != MenuAction::ToggleArrows) return 6;
+    if (!m.arrows() || !m.isOn(MenuAction::ToggleArrows)) return 7;  // the box AND the behaviour
+    if (m.click(W, H, L.rows[4].x + 5.0f, L.rows[4].y + 5.0f) != MenuAction::TogglePanel) return 8;
+    if (m.panel() || m.isOn(MenuAction::TogglePanel)) return 9;
+    if (m.click(W, H, L.rows[5].x + 5.0f, L.rows[5].y + 5.0f) != MenuAction::ToggleStale) return 10;
+    if (m.staleLabels() || m.isOn(MenuAction::ToggleStale)) return 11;
+    // the file round trip keeps them
+    char buf[Menu::kSettingsMax];
+    Menu::formatSettings(m, buf, sizeof(buf));
+    Menu t;
+    Menu::parseSettings(buf, t);
+    if (t.trackOnMap() || !t.arrows() || t.panel() || t.staleLabels()) return 12;
+    if (t.isOn(MenuAction::ToggleTrackMap) || !t.isOn(MenuAction::ToggleArrows) || t.isOn(MenuAction::TogglePanel) ||
+        t.isOn(MenuAction::ToggleStale))
+        return 13;
+    // an old file whose "tg" lines disagree with the display lines: the last line wins for both
+    Menu o;
+    Menu::parseSettings("arrows 1\ntg 1 0\n", o);
+    if (o.arrows() || o.isOn(MenuAction::ToggleArrows)) return 14;
+    // a file written before the outdated-labels toggle existed: its "tg" indices keep their
+    // meaning (3 was and is full bright) and the new toggle keeps its default
+    Menu old;
+    Menu::parseSettings("tg 3 1\n", old);
+    if (!old.isOn(MenuAction::ToggleFullBright) || old.isOn(MenuAction::ToggleGod)) return 15;
+    if (!old.staleLabels()) return 16;
+    // both spellings (the display line and the indexed line) switch it, the last line wins
+    char line[48];
+    snprintf(line, sizeof(line), "stale 0\ntg %d 0\nstale 1\n",
+             static_cast<int>(MenuAction::ToggleStale) - static_cast<int>(MenuAction::ToggleTrackMap));
+    Menu::parseSettings(line, old);
+    if (!old.staleLabels()) return 17;
+    Menu::parseSettings("stale 0\n", old);
+    if (old.staleLabels()) return 18;
+    return 0;
+}
+
 // ---------------------------------------------------------------------------------------------
 // The stale memory: players gone from render range are remembered
 // ---------------------------------------------------------------------------------------------
