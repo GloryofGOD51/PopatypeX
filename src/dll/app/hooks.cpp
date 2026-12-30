@@ -53,4 +53,25 @@ bool installSwapHooks(BeforeSwap beforeSwap) {
     return g_installed;
 }
 
+bool uninstallSwapHooks() {
+    if (!g_installed) return true;
+    // 1. Disable first: every NEW SwapBuffers call goes straight to the original again.
+    const MH_STATUS st = MH_DisableHook(MH_ALL_HOOKS);
+    pzlog::printf("disable hooks: %s", MH_StatusToString(st));
+    // 2. Wait for the frame that is inside the wrapper right now (g_inSwap is set from
+    //    the first instruction of the wrapper to its last one, so once it reads 0 no
+    //    thread is in our code - modulo a thread that just entered and did not reach
+    //    the interlocked store yet, which the Sleep below covers).
+    for (int i = 0; i < 10000 && g_inSwap != 0; ++i) Sleep(1);
+    Sleep(100);
+    // 3. Now the trampolines can be freed safely.
+    const MH_STATUS st2 = MH_Uninitialize();
+    pzlog::printf("uninstall hooks: %s", MH_StatusToString(st2));
+    g_installed = false;
+    g_origSwapBuffers = nullptr;
+    g_origWglSwapBuffers = nullptr;
+    g_beforeSwap = nullptr;
+    return true;
+}
+
 }  // namespace hooks

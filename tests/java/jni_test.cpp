@@ -318,7 +318,7 @@ extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testMenuItems(JNIEnv*, jclass
     ctx.itemFirst = 0;
     ctx.catalogCount = 1450;
     const MenuLayout L = menuLayout(W, H, m.tab, m.subTab, m.posX, m.posY, &ctx);
-    if (L.tabCount != 5) return 1;
+    if (L.tabCount != 6) return 1;
     if (L.rowCount != 14) return 2;  // warning + search + count + 9 items + 2 pages
     // item row 0 lives at rows[3]: the left zone gives x1
     if (m.click(W, H, L.rows[3].x + 5.0f, L.rows[3].y + 5.0f, &ctx) != MenuAction::ItemGive) return 3;
@@ -701,6 +701,24 @@ extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testDayLight(JNIEnv* env, jcl
     if (fb.setEnabled(g_bridge, false, note, sizeof(note)) != ClimateResult::Ok) return 6;
     climateTick(env);
     if (std::fabs(climateValue(env, "getDayLightStrength") - 0.15f) > 0.001f) return 7;  // back to night
+
+    // A build whose PLAIN getters (the ones the renderer reads) ignore the layers: the
+    // layered values verify, the world stays dark. FullBright must notice and re-apply
+    // every frame, keeping the world bright whichever knob the shader actually reads.
+    setMockStatic(env, "zombie/iso/weather/ClimateManager", "rendererReadsInternal", "Z", JNI_TRUE);
+    if (fb.setEnabled(g_bridge, true, note, sizeof(note)) != ClimateResult::Ok) return 8;
+    if (!fb.enabled() || !fb.needsPerFrame()) return 9;  // the layer verified, the renderer did not
+    if (climateValue(env, "getDayLightStrength") > 0.5f) return 10;  // dark until the per-frame pass runs
+    fb.maintain(g_bridge);  // what App::frame does every frame while needsPerFrame() is set
+    if (std::fabs(climateValue(env, "getDayLightStrength") - 1.0f) > 0.001f) return 11;
+    climateTick(env);  // the simulation fights back ...
+    fb.maintain(g_bridge);  // ... and the per-frame pass wins again
+    if (std::fabs(climateValue(env, "getDayLightStrength") - 1.0f) > 0.001f) return 12;
+    if (climateValue(env, "getNightStrength") > 0.001f) return 13;  // the night strength is zeroed too
+    if (fb.setEnabled(g_bridge, false, note, sizeof(note)) != ClimateResult::Ok) return 14;
+    climateTick(env);
+    if (std::fabs(climateValue(env, "getDayLightStrength") - 0.15f) > 0.001f) return 15;  // back to night
+    setMockStatic(env, "zombie/iso/weather/ClimateManager", "rendererReadsInternal", "Z", JNI_FALSE);
     env->ExceptionClear();
     return 0;
 }
@@ -812,7 +830,7 @@ extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testMenuHit(JNIEnv*, jclass) 
     m.tab = 0;
     const int W = 1920, H = 1080;
     const MenuLayout t0 = menuLayout(W, H, 0, 0, m.posX, m.posY);
-    if (t0.window.x + t0.window.w > W + 1.0f || t0.window.y < 0.0f || t0.tabCount != 5) return 1;
+    if (t0.window.x + t0.window.w > W + 1.0f || t0.window.y < 0.0f || t0.tabCount != 6) return 1;
     if (t0.window.x + t0.window.w <= W - 100.0f) return 2;  // default: top-right corner
 
     // tabs: 0 players/maps, 1 player, 2 SAFE, 3 UNSAFE
@@ -871,10 +889,69 @@ extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testMenuHit(JNIEnv*, jclass) 
     Menu::parseSettings(buf, t);
     if (t.posX != 412.0f || t.posY != 88.0f) return 23;
     if (!t.isOn(MenuAction::ToggleFullBright)) return 24;
-    if (!t.settings.trackOnMap || t.settings.arrows || !t.settings.panel) return 25;
+    if (!t.trackOnMap() || t.arrows() || !t.panel()) return 25;
     Menu::parseSettings("junk\narrows 1\nmenu_x 10\nmenu_y 20\ntg 1 1\n", t);
-    if (!t.settings.arrows || t.posX != 10.0f || t.posY != 20.0f) return 26;
+    if (!t.arrows() || t.posX != 10.0f || t.posY != 20.0f) return 26;
     if (!t.isOn(MenuAction::ToggleArrows)) return 27;
+
+    // the "О проекте" tab: name+version, the placeholder line, the eject button
+    m.tab = 5;
+    const MenuLayout t5 = menuLayout(W, H, 5, 0, m.posX, m.posY);
+    if (t5.rowCount != 3 || t5.subTabCount != 0) return 28;
+    if (m.click(W, H, t5.tabs[5].x + 5.0f, t5.tabs[5].y + 5.0f) != MenuAction::TabAbout || m.tab != 5) return 29;
+    if (m.click(W, H, t5.rows[2].x + 5.0f, t5.rows[2].y + 5.0f) != MenuAction::EjectDll) return 30;  // App ejects
+    if (m.click(W, H, t5.rows[0].x + 5.0f, t5.rows[0].y + 5.0f) != MenuAction::None) return 31;  // info: nothing
+    return 0;
+}
+
+// The "Игроки и карты" display checkboxes: clicking them must change what the overlay
+// draws. (Regression: the checkbox state and the drawing state used to be two separate
+// variables, so "Стрелки к игрокам" ticked the box but never switched the arrows on.)
+extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testDisplayToggles(JNIEnv*, jclass) {
+    const int W = 1920, H = 1080;
+    Menu m;
+    m.open = true;
+    m.tab = 0;
+    if (!m.trackOnMap() || !m.panel() || m.arrows()) return 1;  // defaults
+    if (!m.staleLabels()) return 2;  // outdated labels are ON by default
+    const MenuLayout L = menuLayout(W, H, 0, 0, m.posX, m.posY);
+    if (L.rowCount != 6) return 3;
+    // rows: position, cell, [x] map labels, [ ] arrows, [x] panel, [x] outdated labels
+    if (m.click(W, H, L.rows[2].x + 5.0f, L.rows[2].y + 5.0f) != MenuAction::ToggleTrackMap) return 4;
+    if (m.trackOnMap() || m.isOn(MenuAction::ToggleTrackMap)) return 5;
+    if (m.click(W, H, L.rows[3].x + 5.0f, L.rows[3].y + 5.0f) != MenuAction::ToggleArrows) return 6;
+    if (!m.arrows() || !m.isOn(MenuAction::ToggleArrows)) return 7;  // the box AND the behaviour
+    if (m.click(W, H, L.rows[4].x + 5.0f, L.rows[4].y + 5.0f) != MenuAction::TogglePanel) return 8;
+    if (m.panel() || m.isOn(MenuAction::TogglePanel)) return 9;
+    if (m.click(W, H, L.rows[5].x + 5.0f, L.rows[5].y + 5.0f) != MenuAction::ToggleStale) return 10;
+    if (m.staleLabels() || m.isOn(MenuAction::ToggleStale)) return 11;
+    // the file round trip keeps them
+    char buf[Menu::kSettingsMax];
+    Menu::formatSettings(m, buf, sizeof(buf));
+    Menu t;
+    Menu::parseSettings(buf, t);
+    if (t.trackOnMap() || !t.arrows() || t.panel() || t.staleLabels()) return 12;
+    if (t.isOn(MenuAction::ToggleTrackMap) || !t.isOn(MenuAction::ToggleArrows) || t.isOn(MenuAction::TogglePanel) ||
+        t.isOn(MenuAction::ToggleStale))
+        return 13;
+    // an old file whose "tg" lines disagree with the display lines: the last line wins for both
+    Menu o;
+    Menu::parseSettings("arrows 1\ntg 1 0\n", o);
+    if (o.arrows() || o.isOn(MenuAction::ToggleArrows)) return 14;
+    // a file written before the outdated-labels toggle existed: its "tg" indices keep their
+    // meaning (3 was and is full bright) and the new toggle keeps its default
+    Menu old;
+    Menu::parseSettings("tg 3 1\n", old);
+    if (!old.isOn(MenuAction::ToggleFullBright) || old.isOn(MenuAction::ToggleGod)) return 15;
+    if (!old.staleLabels()) return 16;
+    // both spellings (the display line and the indexed line) switch it, the last line wins
+    char line[48];
+    snprintf(line, sizeof(line), "stale 0\ntg %d 0\nstale 1\n",
+             static_cast<int>(MenuAction::ToggleStale) - static_cast<int>(MenuAction::ToggleTrackMap));
+    Menu::parseSettings(line, old);
+    if (!old.staleLabels()) return 17;
+    Menu::parseSettings("stale 0\n", old);
+    if (old.staleLabels()) return 18;
     return 0;
 }
 

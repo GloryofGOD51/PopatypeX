@@ -1,11 +1,11 @@
-// pz_injector.exe - finds the running Project Zomboid process and loads pz_coords_x64.dll
+// PopatypeX1_injector.exe - finds the running Project Zomboid process and loads PopatypeX1_x64.dll
 // into it with the classic CreateRemoteThread + LoadLibraryW technique.
 //
-//   pz_injector.exe                      inject into ProjectZomboid64.exe
-//   pz_injector.exe --wait [seconds]     wait for the game to start (default 600 s)
-//   pz_injector.exe --pid <PID>          inject into a specific process
-//   pz_injector.exe --name <exe>         process name (default ProjectZomboid64.exe)
-//   pz_injector.exe --dll <path>         DLL to inject (default pz_coords_x64.dll next to the exe)
+//   PopatypeX1_injector.exe                      inject into ProjectZomboid64.exe
+//   PopatypeX1_injector.exe --wait [seconds]     wait for the game to start (default 600 s)
+//   PopatypeX1_injector.exe --pid <PID>          inject into a specific process
+//   PopatypeX1_injector.exe --name <exe>         process name (default ProjectZomboid64.exe)
+//   PopatypeX1_injector.exe --dll <path>         DLL to inject (default PopatypeX1_x64.dll next to the exe)
 #include <windows.h>
 
 #include <tlhelp32.h>
@@ -16,11 +16,11 @@ namespace {
 
 void usage() {
     wprintf(L"Использование:\n"
-            L"  pz_injector.exe                     найти ProjectZomboid64.exe и внедрить DLL\n"
-            L"  pz_injector.exe --wait [секунды]    ждать запуска игры (по умолчанию 600)\n"
-            L"  pz_injector.exe --pid <PID>         внедрить в процесс с указанным PID\n"
-            L"  pz_injector.exe --name <имя.exe>    имя процесса (по умолчанию ProjectZomboid64.exe)\n"
-            L"  pz_injector.exe --dll <путь>        путь к DLL (по умолчанию pz_coords_x64.dll рядом с exe)\n");
+            L"  PopatypeX1_injector.exe                     найти ProjectZomboid64.exe и внедрить DLL\n"
+            L"  PopatypeX1_injector.exe --wait [секунды]    ждать запуска игры (по умолчанию 600)\n"
+            L"  PopatypeX1_injector.exe --pid <PID>         внедрить в процесс с указанным PID\n"
+            L"  PopatypeX1_injector.exe --name <имя.exe>    имя процесса (по умолчанию ProjectZomboid64.exe)\n"
+            L"  PopatypeX1_injector.exe --dll <путь>        путь к DLL (по умолчанию PopatypeX1_x64.dll рядом с exe)\n");
 }
 
 bool findProcess(const wchar_t* exeName, DWORD& pid) {
@@ -159,8 +159,8 @@ int wmain(int argc, wchar_t** argv) {
             wprintf(L"ОШИБКА: неверный путь к DLL: %s\n", dllArg);
             return 1;
         }
-    } else if (!pathNextToExe(L"pz_coords_x64.dll", dllPath, MAX_PATH)) {
-        wprintf(L"ОШИБКА: не удалось определить путь к pz_coords_x64.dll\n");
+    } else if (!pathNextToExe(L"PopatypeX1_x64.dll", dllPath, MAX_PATH)) {
+        wprintf(L"ОШИБКА: не удалось определить путь к PopatypeX1_x64.dll\n");
         return 1;
     }
     if (GetFileAttributesW(dllPath) == INVALID_FILE_ATTRIBUTES) {

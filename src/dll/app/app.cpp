@@ -13,7 +13,7 @@
 App App::g_app;
 
 namespace {
-constexpr const char* kVersion = "pz-coords 4.0 (Build 42.23 API, modular)";
+constexpr const char* kVersion = "PopatypeX1 4.3 (Build 42.23 API, modular)";
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -21,6 +21,7 @@ constexpr const char* kVersion = "pz-coords 4.0 (Build 42.23 API, modular)";
 // ---------------------------------------------------------------------------------------------
 
 void App::start(HMODULE module) {
+    module_ = module;  // the eject button frees the DLL through this handle
     pzlog::open(module);
     pzlog::printf("%s loaded (PID %lu)", kVersion, GetCurrentProcessId());
 
@@ -52,6 +53,32 @@ void App::start(HMODULE module) {
 
 void App::saveSettings() { settings::save(menu_, cfgPath_); }
 
+// The eject button: the render thread is inside our menu code right now, so the actual
+// unloading happens on a fresh thread - it waits for the render thread to leave the
+// hook, removes the hooks and then frees the DLL with FreeLibraryAndExitThread (the
+// supported way to unload yourself; the injector can then load us again).
+void App::startEject() {
+    if (module_ == nullptr || ejectThread_ != nullptr) return;  // nothing to unload / already busy
+    saveSettings();  // the DLL is about to disappear
+    menu_.flash(true, u8"Выгружаю DLL...");
+    pzlog::printf("menu: eject requested (hooks are being removed)");
+    ready_.store(false);  // frame() returns immediately from now on, nothing is drawn
+    ejectThread_ = CreateThread(nullptr, 0, ejectProc, this, 0, nullptr);
+    if (ejectThread_ == nullptr) {
+        ready_.store(true);  // could not start the thread: keep running
+        pzlog::printf("ERROR: eject thread did not start (code %lu), staying loaded", GetLastError());
+    }
+}
+
+DWORD WINAPI App::ejectProc(LPVOID param) {
+    auto* app = static_cast<App*>(param);
+    hooks::uninstallSwapHooks();  // waits until no thread is executing our hook code
+    pzlog::printf("unloaded: hooks removed, the DLL frees itself now");
+    pzlog::close();
+    FreeLibraryAndExitThread(app->module_, 0);  // does not return
+    return 0;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Menu actions (render thread)
 // ---------------------------------------------------------------------------------------------
@@ -62,7 +89,11 @@ void App::applyMenuAction(MenuAction action) {
         case MenuAction::ToggleTrackMap:
         case MenuAction::ToggleArrows:
         case MenuAction::TogglePanel:
+        case MenuAction::ToggleStale:
             saveSettings();
+            return;
+        case MenuAction::EjectDll:  // О проекте: unload the DLL
+            startEject();
             return;
         case MenuAction::ToggleFullBright: {
             const bool on = menu_.isOn(MenuAction::ToggleFullBright);
@@ -291,10 +322,10 @@ void App::frameImpl(const InputState& in) {
         error = bridge_.lastError();
     }
 
-    const MenuSettings& ms = menu_.settings;
+    const bool trackOnMap = menu_.trackOnMap(), arrows = menu_.arrows(), panel = menu_.panel();
     // The player list is needed by the map cards and by the arrows.
-    if (ms.trackOnMap || ms.arrows) players_.update(bridge_);
-    map_.update(bridge_, players_, clientW, clientH, ms.trackOnMap);
+    if (trackOnMap || arrows) players_.update(bridge_);
+    map_.update(bridge_, players_, clientW, clientH, trackOnMap);
 
     if (status == OverlayStatus::Ok) {
         cheatSync_.sync(cheats_, bridge_, menu_, GetTickCount64());
@@ -305,9 +336,10 @@ void App::frameImpl(const InputState& in) {
     frame.info = &info;
     frame.status = status;
     frame.error = error;
-    frame.drawPanel = ms.panel;
-    if (ms.trackOnMap) frame.map = &map_.state();
-    if (ms.arrows) {
+    frame.drawPanel = panel;
+    frame.showStale = menu_.staleLabels();  // remembered positions of players out of range
+    if (trackOnMap) frame.map = &map_.state();
+    if (arrows) {
         // Diagnostics: the arrows need OTHER players in render range. One line whenever
         // that number or its source changes, so "no arrows" is explainable from the log.
         static int lastLive = -1;
@@ -334,6 +366,7 @@ void App::frameImpl(const InputState& in) {
             int level = -1;
             if (perks_.readPerkLevel(bridge_, menu_.skillSel, level)) frame.perkLevel = level;
         }
+        frame.aboutVersion = kVersion;  // О проекте: the name + version line
     }
     frame.mouseX = in.mouseX;
     frame.mouseY = in.mouseY;

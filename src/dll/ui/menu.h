@@ -11,7 +11,7 @@
 enum class MenuAction {
     None = 0,
     // tabs / sub-tabs
-    TabPlayersMaps, TabPlayer, TabSafe, TabUnsafe, TabItems,
+    TabPlayersMaps, TabPlayer, TabSafe, TabUnsafe, TabItems, TabAbout,
     SubCharacter, SubCheats, SubWeapon, SubSkills,
     // ---- toggles (contiguous: stored in Menu::toggles_) -------------------------------------
     ToggleTrackMap,   // player cards on the world map (M)
@@ -24,6 +24,10 @@ enum class MenuAction {
     // UNSAFE: Prototype 5 "Cheat options" + misc flags
     ToggleTimedActions, ToggleBuildCheat, ToggleFarmingCheat, ToggleHealthCheat, ToggleMechanicsCheat,
     ToggleMovablesCheat, ToggleReading, ToggleAdminTag, ToggleRangedEmpty, ToggleFemale,
+    // display: remembered ("outdated") positions of players who left render range. Kept
+    // LAST on purpose: the settings file stores toggles by index ("tg <n>"), so inserting
+    // a toggle in the middle would make existing files switch on the wrong ones.
+    ToggleStale,
     kToggleCount,
     // ---- buttons (reported, run by the caller) -------------------------------------------------
     Heal = kToggleCount, Rest, Feed,                       // character actions
@@ -33,6 +37,7 @@ enum class MenuAction {
     SkillMinus, SkillPlus,                                 // the selected skill -1 / +1
     ItemPrev, ItemNext,                                    // item browser paging
     ItemGive, ItemGive10,                                  // give the clicked item x1 / x10
+    EjectDll,                                              // О проекте: unload the DLL from the game
 };
 
 // Read-only information rows (the text is produced by the overlay from live data).
@@ -45,6 +50,8 @@ enum class InfoId {
     SearchLine,                        // tab "Предметы": the live search query
     ItemCount,                   // tab "Предметы": "found N of M"
     SkillCurrent,                // UNSAFE/Навыки: the selected skill's level
+    AboutTitle,                  // О проекте: the DLL name + version (from OverlayFrame)
+    AboutText,                   // О проекте: the placeholder line ("text")
 };
 
 enum class RowKind { Check, Button, Info };
@@ -68,12 +75,6 @@ inline bool menuRectHit(const MenuRect& r, float mx, float my) {
     return mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h;
 }
 
-struct MenuSettings {
-    bool trackOnMap = true;  // player cards on the open world map (M)
-    bool arrows = false;     // arrows toward other players in the world view
-    bool panel = true;       // the bottom coordinates panel
-};
-
 // UI scale of the overlay elements (same formula as the bottom panel).
 float menuUiScale(int screenH);
 
@@ -82,7 +83,8 @@ struct MenuTable {
     int count;
 };
 
-// Rows of a tab (tab 3 = UNSAFE has sub-tabs 0..3; tab 4 = Предметы is dynamic).
+// Rows of a tab (tab 3 = UNSAFE switches by sub-tab; tab 4 = Предметы is dynamic;
+// tab 5 = О проекте).
 MenuTable menuRows(int tab, int subTab);
 int menuTabCount();
 int menuSubTabCount(int tab);
@@ -109,7 +111,7 @@ struct MenuListCtx {
 
 struct MenuLayout {
     static constexpr int kMaxRows = 16;
-    static constexpr int kMaxTabs = 5;
+    static constexpr int kMaxTabs = 6;
     static constexpr int kDropVisible = 8;  // dropdown rows visible at once
 
     MenuRect window, titleBar;
@@ -143,9 +145,10 @@ public:
     static constexpr int kSettingsMax = 1024;
     static constexpr int kSearchMax = 40;  // bytes, UTF-8
 
-    MenuSettings settings;
+    Menu();  // the defaults: map labels on, panel on, outdated labels on, arrows off
+
     bool open = false;
-    int tab = 0;     // 0 players/maps, 1 player stats, 2 SAFE, 3 UNSAFE, 4 items
+    int tab = 0;     // 0 players/maps, 1 player stats, 2 SAFE, 3 UNSAFE, 4 items, 5 about
     int subTab = 0;  // only for tab 3
     float posX = -1.0f, posY = -1.0f;  // window top-left (-1 = default)
 
@@ -157,9 +160,18 @@ public:
     char itemSearch[kSearchMax] = {};
     int itemScroll = 0;  // absolute index of the first visible match
 
-    // Toggle state of the checkbox rows (ToggleTrackMap .. ToggleFemale).
+    // Toggle state of the checkbox rows (ToggleTrackMap .. ToggleFemale). THIS is the
+    // single source of truth: the checkboxes of the "Игроки и карты" tab and what the
+    // overlay draws both read it (an earlier version kept them apart, so clicking
+    // "Стрелки к игрокам" ticked the box but never switched the arrows on).
     bool isOn(MenuAction toggle) const;
     void setToggle(MenuAction toggle, bool value);
+
+    // What the overlay draws - the display toggles of the "Игроки и карты" tab.
+    bool trackOnMap() const { return isOn(MenuAction::ToggleTrackMap); }
+    bool arrows() const { return isOn(MenuAction::ToggleArrows); }
+    bool panel() const { return isOn(MenuAction::TogglePanel); }
+    bool staleLabels() const { return isOn(MenuAction::ToggleStale); }  // remembered positions
 
     // Action under the given point (screen pixels, y down); None outside the window.
     MenuAction hitTest(int screenW, int screenH, float mx, float my, const MenuListCtx* ctx = nullptr) const;
@@ -182,7 +194,7 @@ public:
     bool flashOk() const { return flashOk_; }
 
     // Settings file format (the file IO itself lives in the Windows code):
-    //   track_on_map 1 / arrows 0 / panel 1 / menu_x -1 / menu_y -1 / tg <n> <0|1>
+    //   track_on_map 1 / arrows 0 / panel 1 / stale 1 / menu_x -1 / menu_y -1 / tg <n> <0|1>
     static void formatSettings(const Menu& m, char* out, size_t cap);
     static void parseSettings(const char* text, Menu& out);
 

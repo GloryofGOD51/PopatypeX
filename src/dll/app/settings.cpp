@@ -18,7 +18,7 @@ void buildPath(HMODULE module, wchar_t* out, size_t cap) {
     if (slash == nullptr) return;
     slash[1] = L'\0';
     if (wcslen(dllPath) + 24 >= cap) return;
-    wcscat(dllPath, L"pz_coords_settings.cfg");
+    wcscat(dllPath, L"PopatypeX1_settings.cfg");
     wcscpy(out, dllPath);
 }
 
@@ -35,7 +35,7 @@ void load(Menu& menu, const wchar_t* path) {
     text[read] = '\0';
     Menu::parseSettings(text, menu);
     pzlog::printf("settings: track_on_map=%d arrows=%d panel=%d fullbright=%d menu=(%.0f,%.0f)",
-                  menu.settings.trackOnMap ? 1 : 0, menu.settings.arrows ? 1 : 0, menu.settings.panel ? 1 : 0,
+                  menu.trackOnMap() ? 1 : 0, menu.arrows() ? 1 : 0, menu.panel() ? 1 : 0,
                   menu.isOn(MenuAction::ToggleFullBright) ? 1 : 0, menu.posX, menu.posY);
 }
 

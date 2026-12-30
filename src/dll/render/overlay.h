@@ -21,12 +21,15 @@ struct OverlayFrame {
     OverlayStatus status = OverlayStatus::WaitingVM;
     const char* error = nullptr;          // shown when status == Error
     bool drawPanel = true;                // the bottom coordinates panel
+    bool showStale = true;                // remembered positions of players who left render range
+                                          // (gray map cards and arrows with "был Nс"); off hides them
     const MapState* map = nullptr;        // player cards when the full map is open
     const NearbyPlayers* players = nullptr;  // arrows toward other players (world view)
     const Menu* menu = nullptr;           // the Insert menu when it is open
     const CharacterStats* stats = nullptr;  // live stats for the menu's "Игрок" tab
     const MenuListCtx* list = nullptr;      // dynamic menu content: perk names, item rows
     int perkLevel = -1;                    // the selected perk's level (UNSAFE / Навыки)
+    const char* aboutVersion = nullptr;     // О проекте: the DLL name + version line
     bool dragging = false;                   // the menu is being dragged by its title bar
     float mouseX = -1.0f, mouseY = -1.0f;    // hover highlight in the menu
 };
@@ -74,10 +77,11 @@ private:
     bool ensureTexture();
     void loadProcs();
     void setupFixedFunction();
+    // `showStale` = OverlayFrame::showStale: whether remembered ("outdated") positions are drawn.
     void drawPanel(int width, int height, const PlayerInfo& info, OverlayStatus status, const char* error,
-                   const MapState* map);
-    void drawMapLabels(int width, int height, const MapState& map);
-    void drawArrows(int width, int height, const PlayerInfo& local, const NearbyPlayers& players);
+                   const MapState* map, bool showStale);
+    void drawMapLabels(int width, int height, const MapState& map, bool showStale);
+    void drawArrows(int width, int height, const PlayerInfo& local, const NearbyPlayers& players, bool showStale);
     void drawMenu(int width, int height, const OverlayFrame& frame);
     void drawTriangle(float x0, float y0, float x1, float y1, float x2, float y2, const float* rgba);
     float textWidth(const uint32_t* s, int n, float k) const;

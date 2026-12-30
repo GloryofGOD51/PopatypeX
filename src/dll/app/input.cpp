@@ -60,13 +60,38 @@ static void typeSearchKey(int vk, Menu& menu) {
     menu.typeSearch(utf8);
 }
 
+// Key auto-repeat for the search: a held key types once, then - after an initial delay -
+// repeats at a steady rate, like it does in any text field. (Before, only the press
+// edge was typed, so deleting a long word meant pressing Backspace once per character.)
+constexpr unsigned long long kRepeatDelayMs = 450;
+constexpr unsigned long long kRepeatRateMs = 45;
+
+struct KeyRepeat {
+    bool down = false;
+    unsigned long long pressedAt = 0;
+    unsigned long long lastRepeat = 0;
+};
+KeyRepeat g_searchKeys[256] = {};
+
 void typeMenuSearch(Menu& menu) {
-    static bool prevDown[256] = {};  // render thread only
+    const unsigned long long now = GetTickCount64();
     for (int vk = 0x08; vk < 256; ++vk) {
         if (!isSearchKey(vk)) continue;
+        KeyRepeat& k = g_searchKeys[vk];
         const bool down = (GetAsyncKeyState(vk) & 0x8000) != 0;
-        if (down && !prevDown[vk]) typeSearchKey(vk, menu);
-        prevDown[vk] = down;
+        if (down && !k.down) {  // the press
+            k.down = true;
+            k.pressedAt = now;
+            k.lastRepeat = now;
+            typeSearchKey(vk, menu);
+        } else if (down) {      // held
+            if (now - k.pressedAt >= kRepeatDelayMs && now - k.lastRepeat >= kRepeatRateMs) {
+                k.lastRepeat = now;
+                typeSearchKey(vk, menu);
+            }
+        } else {
+            k.down = false;
+        }
     }
 }
 

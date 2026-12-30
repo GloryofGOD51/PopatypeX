@@ -46,6 +46,10 @@ private:
     void buildMenuCtx(OverlayStatus status);
     void frameImpl(const InputState& in);
     void saveSettings();
+    // The eject button ("О проекте"). Cannot run on the render thread (it is inside our
+    // code right now), so a fresh thread waits it out, removes the hooks and frees us.
+    void startEject();
+    static DWORD WINAPI ejectProc(LPVOID param);
 
     // Subsystems (order = construction order; all trivially destructible).
     JavaBridge bridge_;
@@ -63,6 +67,8 @@ private:
 
     // Runtime state of the render thread.
     std::atomic<bool> ready_{false};  // set on the worker thread, read on the render thread
+    HMODULE module_ = nullptr;       // our DLL, freed by the eject button
+    HANDLE ejectThread_ = nullptr;   // the eject is running (guards a double click)
     bool dragging_ = false;
     float dragOffX_ = 0.0f, dragOffY_ = 0.0f;
     bool logMenuGeometry_ = false;

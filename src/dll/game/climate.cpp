@@ -44,12 +44,15 @@ bool FullBright::probe(JNIEnv* env) {
         setAdminValue_ = methodOrNull(env, climateFloatCls_, "setAdminValue", "(F)V");
         setEnableAdmin_ = methodOrNull(env, climateFloatCls_, "setEnableAdmin", "(Z)V");
         getFinalValue_ = methodOrNull(env, climateFloatCls_, "getFinalValue", "()F");
+        setFinalValue_ = methodOrNull(env, climateFloatCls_, "setFinalValue", "(F)V");
     }
+    setNight_ = methodOrNull(env, climateCls_, "setNightStrength", "(F)V");
     pzlog::printf("climate: ClimateManager=%d getClimateFloat=%d daylightId=%d ClimateFloat=%d setOverride=%d "
-                  "setModdedValue=%d setAdminValue=%d getFinalValue=%d setDayLightStrength=%d",
+                  "setModdedValue=%d setAdminValue=%d getFinalValue=%d setFinalValue=%d setDayLightStrength=%d "
+                  "setNightStrength=%d",
                   climateCls_ != nullptr, getClimateFloat_ != nullptr, floatDaylight_ != nullptr, climateFloatCls_ != nullptr,
                   setOverride_ != nullptr, setModdedValue_ != nullptr, setAdminValue_ != nullptr, getFinalValue_ != nullptr,
-                  setDayLight_ != nullptr);
+                  setFinalValue_ != nullptr, setDayLight_ != nullptr, setNight_ != nullptr);
     return climateCls_ != nullptr && getInstance_ != nullptr;
 }
 
@@ -63,6 +66,17 @@ bool FullBright::verify(JNIEnv* env, jobject climate) {
         return std::fabs(v - 1.0f) < 0.05f;
     }
     return false;
+}
+
+// True when the RENDERER-visible getter reports full daylight. This is the honest
+// check since 4.3: a layer can verify through getFinalValue() while the plain getter -
+// the one the world shader most plausibly reads - still returns the internal value,
+// and then only the per-frame re-application actually lights the world.
+bool FullBright::rendererBright(JNIEnv* env, jobject climate) {
+    if (getDayLight_ == nullptr || climate == nullptr) return false;
+    const jfloat v = env->CallFloatMethod(climate, getDayLight_);
+    if (clearException(env)) return false;
+    return std::fabs(v - 1.0f) < 0.05f;
 }
 
 bool FullBright::writeLayer(JNIEnv* env, jobject climate, int layer, bool on, float inter) {
@@ -130,6 +144,7 @@ ClimateResult FullBright::setEnabled(JavaBridge& bridge, bool on, char* note, si
         }
         // LegacySetter: the game's simulation takes over as soon as we stop re-applying.
         on_ = false;
+        perFrame_ = false;
         path_ = Path::None;
         snprintf(note, noteCap, "%s", u8"Освещение: обычное");
         pzlog::printf("climate: full bright off");
@@ -157,8 +172,20 @@ ClimateResult FullBright::setEnabled(JavaBridge& bridge, bool on, char* note, si
         }
     }
     if (path_ != Path::None) {
+        // The layer verifies through getFinalValue(). Since 4.3 the renderer-visible
+        // getter is checked as well: when it stays dark, keep re-applying every frame -
+        // that covers the builds where the getter computes from the internal value.
+        if (rendererBright(env, climate)) {
+            perFrame_ = false;
+            snprintf(note, noteCap, u8"Освещение: полный свет (%s)",
+                     kLayerNames[path_ == Path::Override ? 0 : (path_ == Path::Modded ? 1 : 2)]);
+        } else {
+            perFrame_ = true;
+            snprintf(note, noteCap, u8"Освещение: полный свет (%s + каждый кадр)",
+                     kLayerNames[path_ == Path::Override ? 0 : (path_ == Path::Modded ? 1 : 2)]);
+            pzlog::printf("climate: renderer still dark (getDayLightStrength != 1) -> per-frame re-apply active");
+        }
         on_ = true;
-        snprintf(note, noteCap, u8"Освещение: полный свет (%s)", kLayerNames[path_ == Path::Override ? 0 : (path_ == Path::Modded ? 1 : 2)]);
         pzlog::printf("climate: full bright on via %s", pathNote());
         result = ClimateResult::Ok;
     } else if (jobject p = bridge.localPlayer(env); p != nullptr) {
@@ -176,6 +203,7 @@ ClimateResult FullBright::setEnabled(JavaBridge& bridge, bool on, char* note, si
             }
             if (!threw && kept) {
                 on_ = true;
+                perFrame_ = false;  // the game keeps this cheat alive by itself
                 path_ = Path::AlwaysDayCheat;
                 snprintf(note, noteCap, "%s", u8"Освещение: полный свет (чит AlwaysDay)");
                 pzlog::printf("climate: full bright on via setAlwaysDayCheat");
@@ -195,6 +223,7 @@ ClimateResult FullBright::setEnabled(JavaBridge& bridge, bool on, char* note, si
             env->CallVoidMethod(climate, setDayLight_, 1.0f);
             if (!clearException(env)) {
                 on_ = true;
+                perFrame_ = true;
                 path_ = Path::LegacySetter;
                 snprintf(note, noteCap, "%s", u8"Освещение: 1.0 (устаревший API, каждый кадр)");
                 pzlog::printf("climate: full bright via legacy setDayLightStrength, re-applied every frame");
@@ -210,11 +239,38 @@ ClimateResult FullBright::setEnabled(JavaBridge& bridge, bool on, char* note, si
 }
 
 void FullBright::maintain(JavaBridge& bridge) {
-    if (path_ != Path::LegacySetter || !on_) return;
+    if (!on_ || !perFrame_) return;
     JNIEnv* env = bridge.env();
     if (env == nullptr) return;
-    if (jobject climate = staticObject(env, climateCls_, getInstance_); climate != nullptr) {
-        env->CallVoidMethod(climate, setDayLight_, 1.0f);
+    if (env->PushLocalFrame(16) != JNI_OK) {  // runs every frame: must not leak local refs
         clearException(env);
+        return;
     }
+    if (jobject climate = staticObject(env, climateCls_, getInstance_); climate != nullptr) {
+        // The hammer: whichever of these the renderer of THIS build actually reads,
+        // after this pass every one of them says "full daylight". The game's own tick
+        // can only revert them until the next frame.
+        if (setDayLight_ != nullptr) {
+            env->CallVoidMethod(climate, setDayLight_, 1.0f);
+            clearException(env);
+        }
+        if (setNight_ != nullptr) {
+            env->CallVoidMethod(climate, setNight_, 0.0f);
+            clearException(env);
+        }
+        if (setFinalValue_ != nullptr && getClimateFloat_ != nullptr) {
+            const jint ids[2] = {floatDaylight_ != nullptr ? env->GetStaticIntField(climateCls_, floatDaylight_) : -1,
+                                 floatNight_ != nullptr ? env->GetStaticIntField(climateCls_, floatNight_) : -1};
+            clearException(env);
+            const float targets[2] = {1.0f, 0.0f};  // daylight -> full, night strength -> none
+            for (int i = 0; i < 2; ++i) {
+                if (ids[i] < 0) continue;
+                if (jobject f = callObjectA(env, climate, getClimateFloat_, ids[i]); f != nullptr) {
+                    env->CallVoidMethod(f, setFinalValue_, targets[i]);
+                    clearException(env);
+                }
+            }
+        }
+    }
+    env->PopLocalFrame(nullptr);
 }

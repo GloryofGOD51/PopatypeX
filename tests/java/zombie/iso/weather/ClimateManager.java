@@ -10,6 +10,12 @@ import java.util.ArrayList;
 public class ClimateManager {
     private static final ClimateManager instance = new ClimateManager();
 
+    /** Flip to true to model a build whose PLAIN getters - the ones the renderer reads -
+     *  compute from the INTERNAL layer and ignore the override/modded/admin layers.
+     *  FullBright must notice that (its layered values verify, the world stays dark)
+     *  and re-apply every frame then. */
+    public static boolean rendererReadsInternal = false;
+
     public static final int FLOAT_DAYLIGHT_STRENGTH = 0, FLOAT_NIGHT_STRENGTH = 1, FLOAT_AMBIENT = 2, FLOAT_MAX = 3;
 
     public static final class ClimateFloat {
@@ -63,10 +69,18 @@ public class ClimateManager {
         floats.get(FLOAT_AMBIENT).setInternal(0.2f);
     }
 
-    // Legacy accessors: they only reach the INTERNAL layer.
-    public float getDayLightStrength() { return getClimateFloat(FLOAT_DAYLIGHT_STRENGTH).getFinalValue(); }
+    // Legacy accessors: the setters only reach the INTERNAL layer; the getters return the
+    // final layered value, or - when rendererReadsInternal is set - what the renderer of
+    // that other build would see: the internal value, no matter which layer is enabled.
+    public float getDayLightStrength() {
+        return rendererReadsInternal ? getClimateFloat(FLOAT_DAYLIGHT_STRENGTH).getInternalValue()
+                                     : getClimateFloat(FLOAT_DAYLIGHT_STRENGTH).getFinalValue();
+    }
     public void setDayLightStrength(float f) { floats.get(FLOAT_DAYLIGHT_STRENGTH).setInternal(f); }
-    public float getNightStrength() { return getClimateFloat(FLOAT_NIGHT_STRENGTH).getFinalValue(); }
+    public float getNightStrength() {
+        return rendererReadsInternal ? getClimateFloat(FLOAT_NIGHT_STRENGTH).getInternalValue()
+                                     : getClimateFloat(FLOAT_NIGHT_STRENGTH).getFinalValue();
+    }
     public void setNightStrength(float f) { floats.get(FLOAT_NIGHT_STRENGTH).setInternal(f); }
     public float getTemperature() { return 12.0f; }
 }

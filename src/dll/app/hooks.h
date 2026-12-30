@@ -15,4 +15,9 @@ using BeforeSwap = void (*)(HDC hdc);
 // Creates and enables both hooks. False when neither target could be hooked.
 bool installSwapHooks(BeforeSwap beforeSwap);
 
+// The eject button ("О проекте"): disables the hooks, WAITS until the render thread has
+// left the wrapper code, then removes them for good (the overlay stops drawing). Safe
+// to call from any thread; on return no thread is executing the hooks anymore.
+bool uninstallSwapHooks();
+
 }  // namespace hooks
