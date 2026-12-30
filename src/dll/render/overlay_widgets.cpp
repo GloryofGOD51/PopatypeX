@@ -408,12 +408,12 @@ void Overlay::drawMenu(int width, int height, const OverlayFrame& frame) {
     fillRect(L.titleBar.x, L.titleBar.y, L.titleBar.w, L.titleBar.h,
              frame.dragging || menuRectHit(L.titleBar, mx, my) ? kColorTitleBg : kColorMenuTitleBg);
     char title[64];
-    snprintf(title, sizeof(title), u8"pz-coords  ·  %s%s", menuTabLabel(menu.tab),
+    snprintf(title, sizeof(title), u8"PopatypeX1  ·  %s%s", menuTabLabel(menu.tab),
              menu.tab == 3 ? u8" / " : (menu.tab == 2 ? u8" · клиентское" : ""));
     if (menu.tab == 3) {
         const char* sub = menuSubTabLabel(menu.subTab);
         char tmp[80];
-        snprintf(tmp, sizeof(tmp), u8"pz-coords  ·  %s / %s", menuTabLabel(menu.tab), sub);
+        snprintf(tmp, sizeof(tmp), u8"PopatypeX1  ·  %s / %s", menuTabLabel(menu.tab), sub);
         drawTextLeftAt(L.window.x + 12.0f * s, L.titleBar.y + 1.0f + (L.titleBar.h - lineH) * 0.5f, tmp, k, kColorTitle);
     } else {
         drawTextLeftAt(L.window.x + 12.0f * s, L.titleBar.y + 1.0f + (L.titleBar.h - lineH) * 0.5f, title, k, kColorTitle);
