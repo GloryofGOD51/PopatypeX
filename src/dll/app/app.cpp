@@ -13,11 +13,10 @@
 App App::g_app;
 
 namespace {
-<<<<<<< HEAD
+
 constexpr const char* kVersion = "PopatypeX1 4.3 (Build 42.23 API, modular)";
-=======
-constexpr const char* kVersion = "PopatypeX1 4.2 (Build 42.23 API, modular)";
->>>>>>> 4dab13a7e5849a37afa205ac2c1f77cd7cb1a1cf
+
+
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------

@@ -448,11 +448,8 @@ int main() {
         const MenuLayout L = menuLayout(kW, kH, menu.tab, menu.subTab, menu.posX, menu.posY);
         printf("      menu: x0=%.1f y0=%.1f w=%.1f h=%.1f rows=%d\n", L.window.x, L.window.y, L.window.w, L.window.h,
                L.rowCount);
-<<<<<<< HEAD
         CHECK(L.tabCount == 6 && L.rowCount == 6, "tab 0: six tabs, six rows");
-=======
-        CHECK(L.tabCount == 5 && L.rowCount == 6, "tab 0: five tabs, six rows");
->>>>>>> 4dab13a7e5849a37afa205ac2c1f77cd7cb1a1cf
+
         CHECK(L.window.x + L.window.w < kW && L.window.y >= 0.0f, "menu fits on screen");
         CHECK(changedNear(p5, L.window.x + L.window.w * 0.5f, L.window.y + L.window.h * 0.5f, 20) > 300,
               "menu window body drawn");
