@@ -421,9 +421,9 @@ int main() {
         Menu menu;
         menu.open = true;
         menu.tab = 0;
-        menu.settings.trackOnMap = true;
-        menu.settings.arrows = false;
-        menu.settings.panel = true;
+        menu.setToggle(MenuAction::ToggleTrackMap, true);
+        menu.setToggle(MenuAction::ToggleArrows, false);
+        menu.setToggle(MenuAction::TogglePanel, true);
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         OverlayFrame f = frame;
