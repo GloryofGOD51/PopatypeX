@@ -871,10 +871,41 @@ extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testMenuHit(JNIEnv*, jclass) 
     Menu::parseSettings(buf, t);
     if (t.posX != 412.0f || t.posY != 88.0f) return 23;
     if (!t.isOn(MenuAction::ToggleFullBright)) return 24;
-    if (!t.settings.trackOnMap || t.settings.arrows || !t.settings.panel) return 25;
+    if (!t.trackOnMap() || t.arrows() || !t.panel()) return 25;
     Menu::parseSettings("junk\narrows 1\nmenu_x 10\nmenu_y 20\ntg 1 1\n", t);
-    if (!t.settings.arrows || t.posX != 10.0f || t.posY != 20.0f) return 26;
+    if (!t.arrows() || t.posX != 10.0f || t.posY != 20.0f) return 26;
     if (!t.isOn(MenuAction::ToggleArrows)) return 27;
+    return 0;
+}
+
+// The "Игроки и карты" display checkboxes: clicking them must change what the overlay
+// draws. (Regression: the checkbox state and the drawing state used to be two separate
+// variables, so "Стрелки к игрокам" ticked the box but never switched the arrows on.)
+extern "C" JNIEXPORT jint JNICALL Java_TestHarness_testDisplayToggles(JNIEnv*, jclass) {
+    const int W = 1920, H = 1080;
+    Menu m;
+    m.open = true;
+    m.tab = 0;
+    if (!m.trackOnMap() || !m.panel() || m.arrows()) return 1;  // defaults
+    const MenuLayout L = menuLayout(W, H, 0, 0, m.posX, m.posY);
+    // rows: position, cell, [x] map labels, [ ] arrows, [x] panel
+    if (m.click(W, H, L.rows[2].x + 5.0f, L.rows[2].y + 5.0f) != MenuAction::ToggleTrackMap) return 2;
+    if (m.trackOnMap() || m.isOn(MenuAction::ToggleTrackMap)) return 3;
+    if (m.click(W, H, L.rows[3].x + 5.0f, L.rows[3].y + 5.0f) != MenuAction::ToggleArrows) return 4;
+    if (!m.arrows() || !m.isOn(MenuAction::ToggleArrows)) return 5;  // the box AND the behaviour
+    if (m.click(W, H, L.rows[4].x + 5.0f, L.rows[4].y + 5.0f) != MenuAction::TogglePanel) return 6;
+    if (m.panel() || m.isOn(MenuAction::TogglePanel)) return 7;
+    // the file round trip keeps them
+    char buf[Menu::kSettingsMax];
+    Menu::formatSettings(m, buf, sizeof(buf));
+    Menu t;
+    Menu::parseSettings(buf, t);
+    if (t.trackOnMap() || !t.arrows() || t.panel()) return 8;
+    if (t.isOn(MenuAction::ToggleTrackMap) || !t.isOn(MenuAction::ToggleArrows) || t.isOn(MenuAction::TogglePanel)) return 9;
+    // an old file whose "tg" lines disagree with the display lines: the last line wins for both
+    Menu o;
+    Menu::parseSettings("arrows 1\ntg 1 0\n", o);
+    if (o.arrows() || o.isOn(MenuAction::ToggleArrows)) return 10;
     return 0;
 }
 
