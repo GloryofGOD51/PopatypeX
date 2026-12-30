@@ -390,6 +390,16 @@ int main() {
         CHECK(changedNear(p4, 920, 520, 40) > 100, "label 3 drawn");
         CHECK(changedNear(p4, 720, 150, 40) > 100, "stale (remembered) label drawn");
         CHECK(changedNear(p4, 600, 100, 5) == 0, "no label pixels in an empty area");
+
+        // "Устаревшие метки" off: the remembered card disappears, the live cards stay where they were
+        f.showStale = false;
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        CHECK(ov.render(kW, kH, f) && glGetError() == GL_NO_ERROR, "render with outdated labels hidden");
+        std::vector<unsigned char> p4b;
+        readFrame(p4b);
+        savePpm("overlay_map_no_stale.ppm", p4b);
+        CHECK(changedNear(p4b, 720, 150, 40) == 0, "outdated label hidden");
+        CHECK(changedNear(p4b, 320, 300, 40) > 100, "live labels stay");
     }
 
     // --- the Insert menu ------------------------------------------------------------------------
@@ -437,7 +447,7 @@ int main() {
         const MenuLayout L = menuLayout(kW, kH, menu.tab, menu.subTab, menu.posX, menu.posY);
         printf("      menu: x0=%.1f y0=%.1f w=%.1f h=%.1f rows=%d\n", L.window.x, L.window.y, L.window.w, L.window.h,
                L.rowCount);
-        CHECK(L.tabCount == 5 && L.rowCount == 5, "tab 0: five tabs, five rows");
+        CHECK(L.tabCount == 5 && L.rowCount == 6, "tab 0: five tabs, six rows");
         CHECK(L.window.x + L.window.w < kW && L.window.y >= 0.0f, "menu fits on screen");
         CHECK(changedNear(p5, L.window.x + L.window.w * 0.5f, L.window.y + L.window.h * 0.5f, 20) > 300,
               "menu window body drawn");
@@ -649,7 +659,14 @@ int main() {
         north.remote = true;
         north.y = info.y - 100.0f;  // dead north: atan2(-100, 0) = -pi/2
         north.nameLen = Overlay::decodeUtf8(u8"Север", north.name, PlayerInfo::kNameMax);
-        players.count = 3;
+        PlayerInfo& gone = players.players[3];
+        gone = info;
+        gone.remote = true;
+        gone.stale = true;  // left render range: the last position is remembered for a while
+        gone.ageMs = 37000u;
+        gone.y = info.y + 100.0f;  // dead south: atan2(+100, 0) = +pi/2
+        gone.nameLen = Overlay::decodeUtf8(u8"Юг", gone.name, PlayerInfo::kNameMax);
+        players.count = 4;
 
         glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
         OverlayFrame f = frame;
@@ -668,7 +685,18 @@ int main() {
         Overlay::arrowGeometry(kW, kH, static_cast<float>(M_PI), tipX, tipY);
         CHECK(changedNear(p6, tipX, tipY, 6) == 0, "no arrow where nobody is (west)");
         Overlay::arrowGeometry(kW, kH, static_cast<float>(M_PI / 2), tipX, tipY);
-        CHECK(changedNear(p6, tipX, tipY, 6) == 0, "no arrow where nobody is (south)");
+        CHECK(changedNear(p6, tipX, tipY, 10) > 30, "outdated (remembered) arrow drawn at the ring");
+        // "Устаревшие метки" off: the remembered arrow disappears, the live ones stay
+        f.showStale = false;
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        CHECK(ov.render(kW, kH, f) && glGetError() == GL_NO_ERROR, "render arrows with outdated ones hidden");
+        std::vector<unsigned char> p6b;
+        readFrame(p6b);
+        savePpm("overlay_arrows_no_stale.ppm", p6b);
+        Overlay::arrowGeometry(kW, kH, static_cast<float>(M_PI / 2), tipX, tipY);
+        CHECK(changedNear(p6b, tipX, tipY, 6) == 0, "outdated arrow hidden");
+        Overlay::arrowGeometry(kW, kH, 0.0f, tipX, tipY);
+        CHECK(changedNear(p6b, tipX, tipY, 10) > 30, "live arrows stay");
         // the name label sits outside the arrow head (east: text right of the tip)
         float ex = 0.0f, ey = 0.0f;
         Overlay::arrowGeometry(kW, kH, 0.0f, ex, ey);
