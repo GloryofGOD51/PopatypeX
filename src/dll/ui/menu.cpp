@@ -77,16 +77,20 @@ const MenuRow kRowsUnsafeSkills[] = {
     MENU_ROW_BUTTON(MenuAction::PerksDown, u8"Все навыки -1"),
     MENU_ROW_BUTTON(MenuAction::PerksMax, u8"Все навыки до максимума"),
 };
-
-const MenuTable kTabs[4] = {
-    {kRowsPlayers, 6}, {kRowsPlayer, 10}, {kRowsSafe, 2}, {kRowsUnsafeCharacter, 12},
+// О проекте: name + version, the placeholder line, the eject button.
+const MenuRow kRowsAbout[] = {
+    MENU_ROW_INFO(InfoId::AboutTitle),
+    MENU_ROW_INFO(InfoId::AboutText),
+    MENU_ROW_BUTTON(MenuAction::EjectDll, u8"Выгрузить DLL (деинжект)"),
 };
+
 const MenuTable kUnsafeSubs[4] = {
     {kRowsUnsafeCharacter, 12}, {kRowsUnsafeCheats, 11}, {kRowsUnsafeWeapon, 6}, {kRowsUnsafeSkills, 8},
 };
-const char* const kTabLabels[5] = {u8"Игроки и карты", u8"Игрок", u8"SAFE", u8"UNSAFE", u8"Предметы"};
+const char* const kTabLabels[6] = {u8"Игроки и карты", u8"Игрок", u8"SAFE", u8"UNSAFE", u8"Предметы",
+                                   u8"О проекте"};
 const char* const kUnsafeSubLabels[4] = {u8"Персонаж", u8"Читы", u8"Оружие", u8"Навыки"};
-const float kTabWidths[5] = {150.0f, 80.0f, 70.0f, 95.0f, 95.0f};
+const float kTabWidths[6] = {150.0f, 80.0f, 70.0f, 95.0f, 95.0f, 110.0f};
 const float kSubTabWidths[4] = {120.0f, 90.0f, 100.0f, 110.0f};
 
 // Tab 4 "Предметы": warning, search line, match count, nine item rows, two page buttons.
@@ -96,11 +100,24 @@ constexpr int kItemTabRows = kItemRowBase + kItemRows + 2;
 
 float clampf(float v, float lo, float hi) { return v < lo ? lo : (v > hi ? hi : v); }
 
+// A static row table together with its compile-time length.
+template <int N>
+MenuTable table(const MenuRow (&rows)[N]) {
+    return {rows, N};
+}
+
+// THE row table of one tab. Tab 3 (UNSAFE) switches by sub-tab; tab 4 (Предметы) is
+// built dynamically in buildRows() below.
 MenuTable rowsFor(int tab, int subTab) {
-    if (tab >= 0 && tab <= 2) return kTabs[tab];
-    if (tab == 3) return kUnsafeSubs[subTab < 0 ? 0 : (subTab > 3 ? 3 : subTab)];
-    if (tab == 4) return {nullptr, kItemTabRows};  // built dynamically
-    return {nullptr, 0};
+    switch (tab) {
+        case 0: return table(kRowsPlayers);
+        case 1: return table(kRowsPlayer);
+        case 2: return table(kRowsSafe);
+        case 3: return kUnsafeSubs[subTab < 0 ? 0 : (subTab > 3 ? 3 : subTab)];
+        case 4: return {nullptr, kItemTabRows};  // built dynamically
+        case 5: return table(kRowsAbout);
+        default: return {nullptr, 0};
+    }
 }
 
 // The rows of the frame: static tables for tabs 0-3, the item browser for tab 4.
@@ -144,9 +161,9 @@ MenuTable menuRows(int tab, int subTab) { return rowsFor(tab, subTab); }
 int menuBuildRows(int tab, int subTab, const MenuListCtx* ctx, MenuRow* out, int cap) {
     return buildRows(tab, subTab, ctx, out, cap);
 }
-int menuTabCount() { return 5; }
+int menuTabCount() { return 6; }
 int menuSubTabCount(int tab) { return tab == 3 ? 4 : 0; }
-const char* menuTabLabel(int tab) { return (tab >= 0 && tab < 5) ? kTabLabels[tab] : ""; }
+const char* menuTabLabel(int tab) { return (tab >= 0 && tab < 6) ? kTabLabels[tab] : ""; }
 const char* menuSubTabLabel(int subTab) { return (subTab >= 0 && subTab < 4) ? kUnsafeSubLabels[subTab] : ""; }
 
 MenuLayout menuLayout(int screenW, int screenH, int tab, int subTab, float posX, float posY,
@@ -154,7 +171,7 @@ MenuLayout menuLayout(int screenW, int screenH, int tab, int subTab, float posX,
     MenuLayout L;
     const float s = menuUiScale(screenH);
     L.uiScale = s;
-    if (tab < 0 || tab > 4) tab = 0;
+    if (tab < 0 || tab > 5) tab = 0;
     if (tab == 3 && (subTab < 0 || subTab > 3)) subTab = 0;
 
     const float padX = 12.0f * s;
@@ -164,11 +181,11 @@ MenuLayout menuLayout(int screenW, int screenH, int tab, int subTab, float posX,
     const float subTabH = 30.0f * s;
     const float rowH = 26.0f * s;
     const float hintH = 22.0f * s;
-    const float winW = 600.0f * s;
+    const float winW = 680.0f * s;  // fits all six tab buttons in one row
 
     MenuRow rows[MenuLayout::kMaxRows];
     L.rowCount = buildRows(tab, subTab, ctx, rows, MenuLayout::kMaxRows);
-    L.tabCount = 5;
+    L.tabCount = 6;
     L.subTabCount = (tab == 3) ? 4 : 0;
 
     const float winH = padY + titleH + tabH + static_cast<float>(L.subTabCount > 0 ? subTabH : 0.0f) +
@@ -325,7 +342,7 @@ MenuAction Menu::click(int screenW, int screenH, float mx, float my, const MenuL
 
     const MenuAction a = hitTest(screenW, screenH, mx, my, ctx);
     const int ai = static_cast<int>(a);
-    if (ai >= static_cast<int>(MenuAction::TabPlayersMaps) && ai <= static_cast<int>(MenuAction::TabItems)) {
+    if (ai >= static_cast<int>(MenuAction::TabPlayersMaps) && ai <= static_cast<int>(MenuAction::TabAbout)) {
         tab = ai - static_cast<int>(MenuAction::TabPlayersMaps);
         if (tab != 3) subTab = 0;
         if (tab != 3) skillOpen = false;

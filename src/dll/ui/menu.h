@@ -11,7 +11,7 @@
 enum class MenuAction {
     None = 0,
     // tabs / sub-tabs
-    TabPlayersMaps, TabPlayer, TabSafe, TabUnsafe, TabItems,
+    TabPlayersMaps, TabPlayer, TabSafe, TabUnsafe, TabItems, TabAbout,
     SubCharacter, SubCheats, SubWeapon, SubSkills,
     // ---- toggles (contiguous: stored in Menu::toggles_) -------------------------------------
     ToggleTrackMap,   // player cards on the world map (M)
@@ -37,6 +37,7 @@ enum class MenuAction {
     SkillMinus, SkillPlus,                                 // the selected skill -1 / +1
     ItemPrev, ItemNext,                                    // item browser paging
     ItemGive, ItemGive10,                                  // give the clicked item x1 / x10
+    EjectDll,                                              // О проекте: unload the DLL from the game
 };
 
 // Read-only information rows (the text is produced by the overlay from live data).
@@ -49,6 +50,8 @@ enum class InfoId {
     SearchLine,                        // tab "Предметы": the live search query
     ItemCount,                   // tab "Предметы": "found N of M"
     SkillCurrent,                // UNSAFE/Навыки: the selected skill's level
+    AboutTitle,                  // О проекте: the DLL name + version (from OverlayFrame)
+    AboutText,                   // О проекте: the placeholder line ("text")
 };
 
 enum class RowKind { Check, Button, Info };
@@ -80,7 +83,8 @@ struct MenuTable {
     int count;
 };
 
-// Rows of a tab (tab 3 = UNSAFE has sub-tabs 0..3; tab 4 = Предметы is dynamic).
+// Rows of a tab (tab 3 = UNSAFE switches by sub-tab; tab 4 = Предметы is dynamic;
+// tab 5 = О проекте).
 MenuTable menuRows(int tab, int subTab);
 int menuTabCount();
 int menuSubTabCount(int tab);
@@ -107,7 +111,7 @@ struct MenuListCtx {
 
 struct MenuLayout {
     static constexpr int kMaxRows = 16;
-    static constexpr int kMaxTabs = 5;
+    static constexpr int kMaxTabs = 6;
     static constexpr int kDropVisible = 8;  // dropdown rows visible at once
 
     MenuRect window, titleBar;
@@ -144,7 +148,7 @@ public:
     Menu();  // the defaults: map labels on, panel on, outdated labels on, arrows off
 
     bool open = false;
-    int tab = 0;     // 0 players/maps, 1 player stats, 2 SAFE, 3 UNSAFE, 4 items
+    int tab = 0;     // 0 players/maps, 1 player stats, 2 SAFE, 3 UNSAFE, 4 items, 5 about
     int subTab = 0;  // only for tab 3
     float posX = -1.0f, posY = -1.0f;  // window top-left (-1 = default)
 
@@ -163,7 +167,7 @@ public:
     bool isOn(MenuAction toggle) const;
     void setToggle(MenuAction toggle, bool value);
 
-    // What the overlay draws - the three display toggles of the "Игроки и карты" tab.
+    // What the overlay draws - the display toggles of the "Игроки и карты" tab.
     bool trackOnMap() const { return isOn(MenuAction::ToggleTrackMap); }
     bool arrows() const { return isOn(MenuAction::ToggleArrows); }
     bool panel() const { return isOn(MenuAction::TogglePanel); }
