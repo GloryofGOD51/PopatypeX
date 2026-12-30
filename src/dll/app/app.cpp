@@ -13,7 +13,7 @@
 App App::g_app;
 
 namespace {
-constexpr const char* kVersion = "PopatypeX1 4.1 (Build 42.23 API, modular)";
+constexpr const char* kVersion = "PopatypeX1 4.2 (Build 42.23 API, modular)";
 }  // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -62,6 +62,7 @@ void App::applyMenuAction(MenuAction action) {
         case MenuAction::ToggleTrackMap:
         case MenuAction::ToggleArrows:
         case MenuAction::TogglePanel:
+        case MenuAction::ToggleStale:
             saveSettings();
             return;
         case MenuAction::ToggleFullBright: {
@@ -306,6 +307,7 @@ void App::frameImpl(const InputState& in) {
     frame.status = status;
     frame.error = error;
     frame.drawPanel = panel;
+    frame.showStale = menu_.staleLabels();  // remembered positions of players out of range
     if (trackOnMap) frame.map = &map_.state();
     if (arrows) {
         // Diagnostics: the arrows need OTHER players in render range. One line whenever

@@ -179,9 +179,9 @@ bool Overlay::render(int width, int height, const OverlayFrame& frame) {
         if (viewportDiffers) glViewport(0, 0, static_cast<GLsizei>(width), static_cast<GLsizei>(height));
         const PlayerInfo empty;
         const PlayerInfo& info = frame.info != nullptr ? *frame.info : empty;
-        if (frame.drawPanel) drawPanel(width, height, info, frame.status, frame.error, frame.map);
-        if (frame.map != nullptr && frame.map->open) drawMapLabels(width, height, *frame.map);
-        if (frame.players != nullptr) drawArrows(width, height, info, *frame.players);
+        if (frame.drawPanel) drawPanel(width, height, info, frame.status, frame.error, frame.map, frame.showStale);
+        if (frame.map != nullptr && frame.map->open) drawMapLabels(width, height, *frame.map, frame.showStale);
+        if (frame.players != nullptr) drawArrows(width, height, info, *frame.players, frame.showStale);
         if (frame.menu != nullptr) drawMenu(width, height, frame);
         if (viewportDiffers)
             glViewport(savedViewport[0], savedViewport[1], savedViewport[2], savedViewport[3]);
