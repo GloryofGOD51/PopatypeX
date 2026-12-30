@@ -123,7 +123,7 @@ void Overlay::fillRect(float x, float y, float w, float h, const float* rgba) {
 // ---------------------------------------------------------------------------------------------
 
 void Overlay::drawPanel(int width, int height, const PlayerInfo& info, OverlayStatus status, const char* error,
-                          const MapState* map) {
+                          const MapState* map, bool showStale) {
     const float s = clampf(static_cast<float>(height) / 1080.0f, 0.8f, 2.5f);  // UI scale
     const float k = (19.0f * s) / static_cast<float>(fontPx_);               // atlas -> screen
     const float lineH = static_cast<float>(lineH_) * k;
@@ -175,8 +175,11 @@ void Overlay::drawPanel(int width, int height, const PlayerInfo& info, OverlaySt
     add(u8"Insert - меню", kColorHint, 0.85f);
     if (map && map->open) {  // assignment 2: what the map overlay currently sees
         char buf[96];
-        if (map->count > 0) {
-            snprintf(buf, sizeof(buf), u8"Карта: игроков в кадре %d", map->count);
+        int shown = 0;  // the same cards the map overlay draws (outdated ones only while enabled)
+        for (int i = 0; i < map->count; ++i)
+            if (showStale || !map->labels[i].info.stale) ++shown;
+        if (shown > 0) {
+            snprintf(buf, sizeof(buf), u8"Карта: игроков в кадре %d", shown);
         } else {
             snprintf(buf, sizeof(buf), "%s", u8"Карта: нет игроков в кадре");
         }
@@ -206,7 +209,7 @@ void Overlay::drawPanel(int width, int height, const PlayerInfo& info, OverlaySt
 }
 
 // One small panel per player, anchored near their position on the open world map.
-void Overlay::drawMapLabels(int width, int height, const MapState& map) {
+void Overlay::drawMapLabels(int width, int height, const MapState& map, bool showStale) {
     const float s = clampf(static_cast<float>(height) / 1080.0f, 0.8f, 2.5f);
     const float k = (16.0f * s) / static_cast<float>(fontPx_);  // slightly smaller than the main panel
     const float lineH = static_cast<float>(lineH_) * k;
@@ -222,6 +225,7 @@ void Overlay::drawMapLabels(int width, int height, const MapState& map) {
     char buf[112];
     for (int i = 0; i < map.count && i < MapState::kMaxLabels; ++i) {
         const MapLabel& label = map.labels[i];
+        if (label.info.stale && !showStale) continue;  // the "Устаревшие метки" checkbox is off
         snprintf(buf, sizeof(buf), "X: %.2f  Y: %.2f  Z: %.2f", static_cast<double>(label.info.x),
                  static_cast<double>(label.info.y), static_cast<double>(label.info.z));
         uint32_t coords[96];
@@ -318,7 +322,8 @@ void Overlay::drawTriangle(float x0, float y0, float x1, float y1, float x2, flo
     glEnd();
 }
 
-void Overlay::drawArrows(int width, int height, const PlayerInfo& local, const NearbyPlayers& players) {
+void Overlay::drawArrows(int width, int height, const PlayerInfo& local, const NearbyPlayers& players,
+                         bool showStale) {
     const float s = menuUiScale(height);
     const float k = (15.0f * s) / static_cast<float>(fontPx_);
     const float lineH = static_cast<float>(lineH_) * k;
@@ -327,6 +332,7 @@ void Overlay::drawArrows(int width, int height, const PlayerInfo& local, const N
     for (int i = 0; i < players.count && drawn < 24; ++i) {
         const PlayerInfo& p = players.players[i];
         if (!p.remote) continue;  // no arrow toward ourselves
+        if (p.stale && !showStale) continue;  // the "Устаревшие метки" checkbox is off
         const float dx = p.x - local.x;
         const float dy = p.y - local.y;
         if (dx * dx + dy * dy < 1.0f) continue;  // standing on the same tile
