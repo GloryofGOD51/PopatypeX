@@ -68,12 +68,6 @@ inline bool menuRectHit(const MenuRect& r, float mx, float my) {
     return mx >= r.x && mx < r.x + r.w && my >= r.y && my < r.y + r.h;
 }
 
-struct MenuSettings {
-    bool trackOnMap = true;  // player cards on the open world map (M)
-    bool arrows = false;     // arrows toward other players in the world view
-    bool panel = true;       // the bottom coordinates panel
-};
-
 // UI scale of the overlay elements (same formula as the bottom panel).
 float menuUiScale(int screenH);
 
@@ -143,7 +137,8 @@ public:
     static constexpr int kSettingsMax = 1024;
     static constexpr int kSearchMax = 40;  // bytes, UTF-8
 
-    MenuSettings settings;
+    Menu();  // the defaults: map labels on, panel on, arrows off
+
     bool open = false;
     int tab = 0;     // 0 players/maps, 1 player stats, 2 SAFE, 3 UNSAFE, 4 items
     int subTab = 0;  // only for tab 3
@@ -157,9 +152,17 @@ public:
     char itemSearch[kSearchMax] = {};
     int itemScroll = 0;  // absolute index of the first visible match
 
-    // Toggle state of the checkbox rows (ToggleTrackMap .. ToggleFemale).
+    // Toggle state of the checkbox rows (ToggleTrackMap .. ToggleFemale). THIS is the
+    // single source of truth: the checkboxes of the "Игроки и карты" tab and what the
+    // overlay draws both read it (an earlier version kept them apart, so clicking
+    // "Стрелки к игрокам" ticked the box but never switched the arrows on).
     bool isOn(MenuAction toggle) const;
     void setToggle(MenuAction toggle, bool value);
+
+    // What the overlay draws - the three display toggles of the "Игроки и карты" tab.
+    bool trackOnMap() const { return isOn(MenuAction::ToggleTrackMap); }
+    bool arrows() const { return isOn(MenuAction::ToggleArrows); }
+    bool panel() const { return isOn(MenuAction::TogglePanel); }
 
     // Action under the given point (screen pixels, y down); None outside the window.
     MenuAction hitTest(int screenW, int screenH, float mx, float my, const MenuListCtx* ctx = nullptr) const;
