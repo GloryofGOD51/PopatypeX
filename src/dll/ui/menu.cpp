@@ -26,10 +26,10 @@ constexpr int kToggleCount = static_cast<int>(MenuAction::kToggleCount) - kFirst
 const MenuRow kRowsPlayers[] = {  // вкладка 0 «Игроки и карты»
     MENU_ROW_INFO(InfoId::PosXY),  // координаты игрока
     MENU_ROW_INFO(InfoId::Cell),   // клетка на карте
-    MENU_ROW_CHECK(MenuAction::ToggleTrackMap, u8"Ярлыки игроков на карте (M)"),
-    MENU_ROW_CHECK(MenuAction::ToggleArrows, u8"Стрелки к игрокам (в игре)"),
-    MENU_ROW_CHECK(MenuAction::TogglePanel, u8"Панель координат снизу"),
-    MENU_ROW_CHECK(MenuAction::ToggleStale, u8"Устаревшие метки (кто вышел из зоны видимости)"),
+    MENU_ROW_CHECK(MenuAction::ToggleTrackMap, u8"Ярлыки игроков на карте"),
+    MENU_ROW_CHECK(MenuAction::ToggleArrows, u8"Стрелки к игрокам"),
+    MENU_ROW_CHECK(MenuAction::TogglePanel, u8"Панель координат игрока"),
+    MENU_ROW_CHECK(MenuAction::ToggleStale, u8"Устаревшие метки игроков"),
 };
 const MenuRow kRowsPlayer[] = {  // вкладка 1 «Игрок»: только информационные строки
     MENU_ROW_INFO(InfoId::StatHealth),    MENU_ROW_INFO(InfoId::StatEndurance),
@@ -40,7 +40,7 @@ const MenuRow kRowsPlayer[] = {  // вкладка 1 «Игрок»: тольк�
 };
 const MenuRow kRowsSafe[] = {  // вкладка 2 «SAFE»
     MENU_ROW_INFO(InfoId::WarnSafe),  // предупреждение раздела
-    MENU_ROW_CHECK(MenuAction::ToggleFullBright, u8"Видимость ночью (полное освещение)"),
+    MENU_ROW_CHECK(MenuAction::ToggleFullBright, u8"Видимость ночью (эксперементальная фича)"),
 };
 // UNSAFE / Персонаж: собственные отладочные флаги игры (Prototype 5, «Player»)
 const MenuRow kRowsUnsafeCharacter[] = {
@@ -94,7 +94,7 @@ const MenuRow kRowsUnsafeSkills[] = {
 const MenuRow kRowsAbout[] = {
     MENU_ROW_INFO(InfoId::AboutTitle),
     MENU_ROW_INFO(InfoId::AboutText),
-    MENU_ROW_BUTTON(MenuAction::EjectDll, u8"Выгрузить DLL (деинжект)"),
+    MENU_ROW_BUTTON(MenuAction::EjectDll, u8"Выгрузить DLL"),
 };
 
 // Подвкладки UNSAFE: таблица строк каждой из четырёх (число — количество строк в ней;
