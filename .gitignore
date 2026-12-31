@@ -1,0 +1,25 @@
+# Build output
+build/
+bin/*.obj
+*.o
+*.pdb
+*.ilk
+*.lib
+*.exp
+# Test output
+/tmp/
+*.ppm
+__pycache__/
+*.pyc
+# Game-side files the DLL writes next to itself
+*.log
+PopatypeX1_settings.cfg
+# IDE / OS
+.vscode/
+.idea/
+.vs/
+Thumbs.db
+.DS_Store
+# Built binaries are attached to GitHub Releases, not stored in git
+bin/*.dll
+bin/*.exe
